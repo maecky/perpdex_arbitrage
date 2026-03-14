@@ -1,0 +1,17 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONPATH=/app/src
+
+COPY pyproject.toml README.md /app/
+COPY src /app/src
+COPY apps /app/apps
+COPY migrations /app/migrations
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir .
+
+CMD ["python", "-m", "apps.ingestor.main"]

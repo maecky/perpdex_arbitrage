@@ -1,0 +1,66 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: perpdex-timescaledb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-perpdex}
+      POSTGRES_USER: ${POSTGRES_USER:-perpdex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perpdex}
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-perpdex} -d ${POSTGRES_DB:-perpdex}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: perpdex-api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-perpdex}:${POSTGRES_PASSWORD:-perpdex}@timescaledb:5432/${POSTGRES_DB:-perpdex}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  ingestor:
+    build:
+      context: .
+      dockerfile: Dockerfile.ingestor
+    container_name: perpdex-ingestor
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-perpdex}:${POSTGRES_PASSWORD:-perpdex}@timescaledb:5432/${POSTGRES_DB:-perpdex}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+
+  dbgate:
+    image: dbgate/dbgate:latest
+    container_name: perpdex-dbgate
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    environment:
+      CONNECTIONS: perpdex
+      LABEL_perpdex: PerpDex TimescaleDB
+      SERVER_perpdex: timescaledb
+      PORT_perpdex: 5432
+      ENGINE_perpdex: postgres@dbgate-plugin-postgres
+      USER_perpdex: ${POSTGRES_USER:-perpdex}
+      PASSWORD_perpdex: ${POSTGRES_PASSWORD:-perpdex}
+      DATABASE_perpdex: ${POSTGRES_DB:-perpdex}
+    ports:
+      - "3000:3000"
+
+volumes:
+  timescaledb_data:

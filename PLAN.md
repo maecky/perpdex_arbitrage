@@ -328,7 +328,7 @@ Optional later:
 - [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
 - [x] Add Dockerfiles and Docker Compose for local deployment
-- [ ] Include extension examples and documentation for adding new exchanges and new asset classes
+- [x] Include extension examples and documentation for adding new exchanges and new asset classes
 
 ## Progress Checklist
 
@@ -353,7 +353,7 @@ Optional later:
 - [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
 - [x] Add Dockerfiles and Docker Compose for local deployment
-- [ ] Include extension examples and documentation for adding new exchanges and new asset classes
+- [x] Include extension examples and documentation for adding new exchanges and new asset classes
 
 ## Notes / Assumptions
 

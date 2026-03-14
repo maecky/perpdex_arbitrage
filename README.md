@@ -72,3 +72,11 @@ docker-compose.yml
 Dockerfile.api
 Dockerfile.ingestor
 ```
+
+## Extending the framework
+
+See `docs/EXTENDING.md` for a step-by-step guide on:
+
+- adding new exchange adapters
+- supporting tradfi/non-crypto categories
+- validating new adapters with API + DB checks

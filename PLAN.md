@@ -323,7 +323,7 @@ Optional later:
 - [x] Implement domain models and exchange adapter interfaces focused first on instrument discovery and funding-rate ingestion
 - [x] Set up FastAPI, SQLAlchemy, and TimescaleDB integration
 - [x] Add database migrations for exchanges, instruments, funding snapshots, and ingestion health
-- [ ] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
+- [x] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
 - [ ] Add Phase 1 adapter modules for Extended, Paradex, Variational, Edge, Nado, and Hyperliquid to fetch all available symbols and funding rates
 - [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
@@ -348,7 +348,7 @@ Optional later:
 - [x] Implement domain models and exchange adapter interfaces focused first on instrument discovery and funding-rate ingestion
 - [x] Set up FastAPI, SQLAlchemy, and TimescaleDB integration
 - [x] Add database migrations for exchanges, instruments, funding snapshots, and ingestion health
-- [ ] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
+- [x] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
 - [ ] Add Phase 1 adapter modules for Extended, Paradex, Variational, Edge, Nado, and Hyperliquid to fetch all available symbols and funding rates
 - [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data

@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, alias="API_PORT")
 
     ingest_interval_seconds: int = Field(default=120, alias="INGEST_INTERVAL_SECONDS")
+    symbol_discovery_interval_seconds: int = Field(
+        default=900,
+        alias="SYMBOL_DISCOVERY_INTERVAL_SECONDS",
+    )
+    adapter_max_retries: int = Field(default=3, alias="ADAPTER_MAX_RETRIES")
+    adapter_retry_backoff_seconds: float = Field(default=1.5, alias="ADAPTER_RETRY_BACKOFF_SECONDS")
     exchanges: str = Field(
         default="hyperliquid,extended,paradex,edgex,nado,variational", alias="EXCHANGES"
     )

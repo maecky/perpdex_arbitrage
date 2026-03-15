@@ -25,7 +25,7 @@ export default function FundingTable({
         return (
           <button
             type="button"
-            onClick={() => onSelectSymbol(row.original.symbol)}
+            onClick={() => onSelectSymbol(row.original)}
             className="flex w-full flex-col items-start gap-1 rounded-2xl px-3 py-2 text-left transition hover:bg-sky-50"
           >
             <span className="font-semibold tracking-[0.2em] text-slate-900">
@@ -58,7 +58,7 @@ export default function FundingTable({
         return (
           <button
             type="button"
-            onClick={() => onSelectSymbol(row.original.symbol, exchange.code)}
+            onClick={() => onSelectSymbol(row.original, exchange.code)}
             className={clsx(
               'w-full rounded-2xl px-3 py-3 text-center text-sm font-semibold tabular-nums transition hover:scale-[1.01]',
               getMagnitudeClass(value),

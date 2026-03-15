@@ -8,26 +8,60 @@ describe('normalizeRows', () => {
     { code: 'paradex', name: 'Paradex' },
   ]
 
+  const instruments = [
+    {
+      exchange_code: 'hyperliquid',
+      external_symbol: 'BTC',
+      normalized_symbol: 'BTC',
+    },
+    {
+      exchange_code: 'paradex',
+      external_symbol: 'BTC-USD-PERP',
+      normalized_symbol: 'BTC',
+    },
+    {
+      exchange_code: 'hyperliquid',
+      external_symbol: 'ETH',
+      normalized_symbol: 'ETH',
+    },
+  ]
+
   const fundingRates = [
-    { exchange_code: 'hyperliquid', symbol: 'BTC-USD', funding_rate: 0.0001 },
-    { exchange_code: 'paradex', symbol: 'BTC-USD', funding_rate: -0.0002 },
-    { exchange_code: 'hyperliquid', symbol: 'ETH-USD', funding_rate: 0.0003 },
+    { exchange_code: 'hyperliquid', symbol: 'BTC', funding_rate: 0.0001 },
+    { exchange_code: 'paradex', symbol: 'BTC-USD-PERP', funding_rate: -0.0002 },
+    { exchange_code: 'hyperliquid', symbol: 'ETH', funding_rate: 0.0003 },
   ]
 
   it('keeps a union of symbols and only selected exchanges', () => {
-    const result = normalizeRows(fundingRates, exchanges, '', ['hyperliquid'])
+    const result = normalizeRows(fundingRates, exchanges, instruments, '', ['hyperliquid'])
 
     expect(result.exchanges.map((exchange) => exchange.code)).toEqual(['hyperliquid'])
     expect(result.rows).toHaveLength(2)
-    expect(result.rows.find((row) => row.symbol === 'BTC-USD')?.rates).toEqual({
-      hyperliquid: fundingRates[0],
+    expect(result.rows.find((row) => row.symbol === 'BTC')?.rates.hyperliquid).toMatchObject({
+      symbol: 'BTC',
+      normalized_symbol: 'BTC',
+    })
+  })
+
+  it('merges exchange symbols onto one normalized row', () => {
+    const result = normalizeRows(fundingRates, exchanges, instruments, '', [
+      'hyperliquid',
+      'paradex',
+    ])
+
+    expect(result.rows.find((row) => row.symbol === 'BTC')?.rates).toMatchObject({
+      hyperliquid: { symbol: 'BTC' },
+      paradex: { symbol: 'BTC-USD-PERP' },
     })
   })
 
   it('filters symbols case-insensitively', () => {
-    const result = normalizeRows(fundingRates, exchanges, 'eth', ['hyperliquid', 'paradex'])
+    const result = normalizeRows(fundingRates, exchanges, instruments, 'eth', [
+      'hyperliquid',
+      'paradex',
+    ])
 
-    expect(result.rows.map((row) => row.symbol)).toEqual(['ETH-USD'])
+    expect(result.rows.map((row) => row.symbol)).toEqual(['ETH'])
   })
 })
 

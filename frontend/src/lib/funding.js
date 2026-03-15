@@ -41,17 +41,32 @@ export function getSpread(row, exchanges) {
   return Math.max(...values) - Math.min(...values)
 }
 
-export function normalizeRows(fundingRates, exchanges, symbolFilter, visibleExchangeCodes) {
+export function normalizeRows(
+  fundingRates,
+  exchanges,
+  instruments,
+  symbolFilter,
+  visibleExchangeCodes,
+) {
   const filteredCodes = new Set(visibleExchangeCodes)
   const exchangeList = exchanges.filter((exchange) => filteredCodes.has(exchange.code))
+  const instrumentMap = new Map(
+    instruments.map((instrument) => [
+      `${instrument.exchange_code}:${instrument.external_symbol}`,
+      instrument.normalized_symbol,
+    ]),
+  )
   const rows = new Map()
 
   fundingRates.forEach((item) => {
-    const symbol = item.symbol
+    const symbol = instrumentMap.get(`${item.exchange_code}:${item.symbol}`) ?? item.symbol
     const existing = rows.get(symbol) ?? { symbol, rates: {} }
 
     if (filteredCodes.has(item.exchange_code)) {
-      existing.rates[item.exchange_code] = item
+      existing.rates[item.exchange_code] = {
+        ...item,
+        normalized_symbol: symbol,
+      }
     }
 
     rows.set(symbol, existing)

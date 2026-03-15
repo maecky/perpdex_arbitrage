@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import FundingTable from './components/FundingTable'
 import { useExchanges } from './hooks/useExchanges'
 import { useFundingRates } from './hooks/useFundingRates'
+import { useInstruments } from './hooks/useInstruments'
 import { formatRate, getMagnitudeClass, normalizeRows } from './lib/funding'
 
 const HistoryDrawer = React.lazy(() => import('./components/HistoryDrawer'))
@@ -58,6 +59,7 @@ export default function App() {
   const [now, setNow] = React.useState(Date.now())
 
   const exchangesQuery = useExchanges()
+  const instrumentsQuery = useInstruments()
   const fundingRatesQuery = useFundingRates()
 
   const exchanges = React.useMemo(
@@ -117,10 +119,11 @@ export default function App() {
       normalizeRows(
         fundingRatesQuery.data ?? [],
         exchanges,
+        instrumentsQuery.data ?? [],
         symbolFilter,
         visibleExchangeCodes ?? exchanges.map((exchange) => exchange.code),
       ),
-    [exchanges, fundingRatesQuery.data, symbolFilter, visibleExchangeCodes],
+    [exchanges, fundingRatesQuery.data, instrumentsQuery.data, symbolFilter, visibleExchangeCodes],
   )
 
   const refreshCountdown = Math.max(0, Math.ceil((nextRefreshAt - now) / 1000))
@@ -145,8 +148,8 @@ export default function App() {
     await queryClient.invalidateQueries({ queryKey: ['funding-latest'] })
   }
 
-  const hasError = exchangesQuery.isError || fundingRatesQuery.isError
-  const error = exchangesQuery.error ?? fundingRatesQuery.error
+  const hasError = exchangesQuery.isError || instrumentsQuery.isError || fundingRatesQuery.isError
+  const error = exchangesQuery.error ?? instrumentsQuery.error ?? fundingRatesQuery.error
 
   return (
     <div className="min-h-screen bg-grain px-4 py-6 font-body text-ink sm:px-6 lg:px-10">
@@ -280,7 +283,7 @@ export default function App() {
               <div className="rounded-[28px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
                 {error.message}
               </div>
-            ) : exchangesQuery.isLoading || fundingRatesQuery.isLoading ? (
+            ) : exchangesQuery.isLoading || instrumentsQuery.isLoading || fundingRatesQuery.isLoading ? (
               <div className="rounded-[28px] border border-white/60 bg-white/80 px-5 py-12 text-center text-sm text-slate-500 shadow-panel">
                 Loading funding board...
               </div>
@@ -290,8 +293,8 @@ export default function App() {
                   <FundingTable
                     data={rows}
                     exchanges={visibleExchanges}
-                    onSelectSymbol={(symbol, exchange) =>
-                      setSelection({ symbol, exchange: exchange ?? null })
+                    onSelectSymbol={(row, exchange) =>
+                      setSelection({ row, exchange: exchange ?? null })
                     }
                     sorting={sorting}
                     setSorting={setSorting}
@@ -311,7 +314,7 @@ export default function App() {
                       >
                         <button
                           type="button"
-                          onClick={() => setSelection({ symbol: row.symbol, exchange: null })}
+                          onClick={() => setSelection({ row, exchange: null })}
                           className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
                         >
                           <div>
@@ -339,9 +342,7 @@ export default function App() {
                                 <button
                                   key={exchange.code}
                                   type="button"
-                                  onClick={() =>
-                                    setSelection({ symbol: row.symbol, exchange: exchange.code })
-                                  }
+                                  onClick={() => setSelection({ row, exchange: exchange.code })}
                                   className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white px-4 py-3 text-left"
                                 >
                                   <div>

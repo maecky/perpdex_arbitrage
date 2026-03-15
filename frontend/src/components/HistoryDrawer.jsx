@@ -40,8 +40,8 @@ function toChartData(history) {
 }
 
 export default function HistoryDrawer({ selection, onClose, exchanges }) {
-  const { symbol, exchange } = selection ?? {}
-  const { data, isLoading, isError, error } = useFundingHistory({ symbol, exchange })
+  const { row, exchange } = selection ?? {}
+  const { data, isLoading, isError, error } = useFundingHistory(selection)
 
   const chartData = React.useMemo(() => toChartData(data ?? []), [data])
   const series = React.useMemo(() => {
@@ -65,7 +65,7 @@ export default function HistoryDrawer({ selection, onClose, exchanges }) {
               Funding history
             </p>
             <h2 className="mt-2 font-display text-3xl text-slate-950">
-              {symbol} {exchange ? `on ${exchange.toUpperCase()}` : 'across venues'}
+              {row?.symbol} {exchange ? `on ${exchange.toUpperCase()}` : 'across venues'}
             </h2>
             <p className="mt-2 text-sm text-slate-600">
               Compare the latest 500 snapshots from {exchange ? 'the selected venue' : 'each venue'}.

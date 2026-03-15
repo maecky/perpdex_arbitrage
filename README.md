@@ -14,14 +14,14 @@ Implemented as a production-ready scaffold with concrete ingestion flow and stor
 
 Adapters included:
 
-- Extended (SDK-oriented scaffold)
-- Paradex (SDK-oriented scaffold)
+- Extended (official SDK implementation for symbol + funding ingestion)
+- Paradex (public REST implementation with graceful fallback)
 - Hyperliquid (HTTP implementation for symbol + funding ingestion)
-- EdgeX (SDK-oriented scaffold)
-- Nado (SDK-oriented scaffold; API v2 preference)
-- Variational (API-doc oriented scaffold)
+- EdgeX (public REST implementation with graceful fallback)
+- Nado (public REST implementation with API v2-first fallback)
+- Variational (public REST implementation with graceful fallback)
 
-> Some exchanges require auth, private SDK setup, or endpoint finalization. The framework is wired so each adapter can be completed independently without changing core ingestion or API code.
+> Some exchanges require auth, private SDK setup, or endpoint finalization. Adapters now degrade gracefully (warning + empty results) when public endpoints are unavailable, so one venue does not break the ingestion cycle.
 
 ## Quickstart
 

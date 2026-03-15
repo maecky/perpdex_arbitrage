@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+
+import { getMagnitudeClass, normalizeRows } from '../funding'
+
+describe('normalizeRows', () => {
+  const exchanges = [
+    { code: 'hyperliquid', name: 'Hyperliquid' },
+    { code: 'paradex', name: 'Paradex' },
+  ]
+
+  const fundingRates = [
+    { exchange_code: 'hyperliquid', symbol: 'BTC-USD', funding_rate: 0.0001 },
+    { exchange_code: 'paradex', symbol: 'BTC-USD', funding_rate: -0.0002 },
+    { exchange_code: 'hyperliquid', symbol: 'ETH-USD', funding_rate: 0.0003 },
+  ]
+
+  it('keeps a union of symbols and only selected exchanges', () => {
+    const result = normalizeRows(fundingRates, exchanges, '', ['hyperliquid'])
+
+    expect(result.exchanges.map((exchange) => exchange.code)).toEqual(['hyperliquid'])
+    expect(result.rows).toHaveLength(2)
+    expect(result.rows.find((row) => row.symbol === 'BTC-USD')?.rates).toEqual({
+      hyperliquid: fundingRates[0],
+    })
+  })
+
+  it('filters symbols case-insensitively', () => {
+    const result = normalizeRows(fundingRates, exchanges, 'eth', ['hyperliquid', 'paradex'])
+
+    expect(result.rows.map((row) => row.symbol)).toEqual(['ETH-USD'])
+  })
+})
+
+describe('getMagnitudeClass', () => {
+  it('returns green classes for positive values', () => {
+    expect(getMagnitudeClass(0.0001)).toContain('bg-emerald-')
+  })
+
+  it('returns red classes for negative values', () => {
+    expect(getMagnitudeClass(-0.0001)).toContain('bg-rose-')
+  })
+
+  it('returns neutral classes for null values', () => {
+    expect(getMagnitudeClass(null)).toBe('bg-slate-100 text-slate-400')
+  })
+})

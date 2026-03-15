@@ -318,12 +318,31 @@ Optional later:
 - [x] Set up FastAPI, SQLAlchemy, and TimescaleDB integration
 - [x] Add database migrations for exchanges, instruments, funding snapshots, and ingestion health
 - [x] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
-- [ ] Add Phase 1 adapter modules for Extended, Paradex, Variational, Edge, Nado, and Hyperliquid to fetch all available symbols and funding rates
-- [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
+- [x] Add Phase 1 adapter modules for Extended, Paradex, Variational, EdgeX, Nado, and Hyperliquid to fetch all available symbols and funding rates
+- [x] Include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
 - [x] Add Dockerfiles and Docker Compose for local deployment
 - [x] Add Docker-based unit, integration, and API regression tests with full-package coverage measurement
 - [x] Include extension examples and documentation for adding new exchanges and new asset classes
+
+## Current Status
+
+Phase 1 is implemented as a funding-ingestion framework:
+
+- all six target exchange adapters are present
+- instrument discovery and funding ingestion run through a shared retry/cache pipeline
+- funding snapshots, instruments, exchanges, and health events persist in TimescaleDB
+- REST APIs expose exchange, instrument, and funding history/latest views
+- Dockerized regression tests run with whole-package coverage measurement
+
+## Next Phase Priorities
+
+- [ ] Stabilize adapter behavior against live venue API drift and replace graceful fallbacks with stronger venue-specific validation where possible
+- [ ] Add quote / top-of-book ingestion and storage (`top_of_book_quotes`)
+- [ ] Expose quote history/latest APIs and websocket feeds for frontend dashboards
+- [ ] Add retention/compression policies and continuous aggregates for TimescaleDB
+- [ ] Add operational metrics and alerting around adapter failures, stale funding data, and ingestion lag
+- [ ] Build spread/opportunity computation on top of funding and quote data
 
 ## Progress Checklist
 
@@ -344,10 +363,11 @@ Optional later:
 - [x] Set up FastAPI, SQLAlchemy, and TimescaleDB integration
 - [x] Add database migrations for exchanges, instruments, funding snapshots, and ingestion health
 - [x] Build a generic ingestion framework with retries, backoff, heartbeats, and scheduled symbol discovery
-- [ ] Add Phase 1 adapter modules for Extended, Paradex, Variational, Edge, Nado, and Hyperliquid to fetch all available symbols and funding rates
-- [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
+- [x] Add Phase 1 adapter modules for Extended, Paradex, Variational, EdgeX, Nado, and Hyperliquid to fetch all available symbols and funding rates
+- [x] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
 - [x] Add Dockerfiles and Docker Compose for local deployment
+- [x] Add Docker-based unit, integration, and API regression tests with full-package coverage measurement
 - [x] Include extension examples and documentation for adding new exchanges and new asset classes
 
 ## Notes / Assumptions

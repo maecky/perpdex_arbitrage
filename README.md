@@ -62,7 +62,7 @@ docker compose run --build --rm test
 ```
 
 This runs unit, integration, and API tests with coverage enforcement (`80%` minimum).
-Coverage is measured against the full `perpdex` package. The latest verified Docker run completed with `58` passing tests and about `95%` package coverage.
+Coverage is measured against the full `perpdex` package. The latest verified Docker run completed with `58` passing tests and `95.09%` package coverage.
 
 ## Structure
 

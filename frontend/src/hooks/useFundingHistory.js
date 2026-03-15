@@ -21,7 +21,7 @@ export function useFundingHistory(selection) {
   const queries = useQueries({
     queries: requests.map(({ exchange, symbol }) => ({
       queryKey: ['funding-history', exchange, symbol],
-      queryFn: () => getFundingHistory({ symbol, exchange, limit: 500 }),
+      queryFn: () => getFundingHistory({ symbol, exchange, limit: 2000 }),
       enabled: Boolean(symbol),
     })),
   })

@@ -306,7 +306,6 @@ Dockerfile.ingestor
 - `timescaledb`
 - `api`
 - `ingestor`
-- `worker`
 
 Optional later:
 
@@ -323,6 +322,7 @@ Optional later:
 - [ ] Ensure adapters include tradfi-style / non-crypto symbols where supported by each venue
 - [x] Expose frontend-ready REST APIs for latest and historical funding data
 - [x] Add Dockerfiles and Docker Compose for local deployment
+- [x] Add Docker-based unit, integration, and API regression tests with full-package coverage measurement
 - [x] Include extension examples and documentation for adding new exchanges and new asset classes
 
 ## Progress Checklist

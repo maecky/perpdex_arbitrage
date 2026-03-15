@@ -46,13 +46,7 @@ services:
     command:
       [
         "pytest",
-        "--cov=perpdex.api.main",
-        "--cov=perpdex.config",
-        "--cov=perpdex.db.migrate",
-        "--cov=perpdex.db.repository",
-        "--cov=perpdex.db.session",
-        "--cov=perpdex.ingestion.service",
-        "--cov=perpdex.adapters.registry",
+        "--cov=perpdex",
         "--cov-report=term-missing",
         "--cov-report=xml",
         "--cov-fail-under=80",

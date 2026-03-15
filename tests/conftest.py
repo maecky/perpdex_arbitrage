@@ -81,6 +81,11 @@ async def db_session(migrated_database):
 async def seeded_market_data(db_session):
     from perpdex.db.repository import Repository
 
+    await db_session.execute(
+        text("TRUNCATE TABLE funding_snapshots, ingestion_health, instruments, exchanges CASCADE")
+    )
+    await db_session.commit()
+
     repo = Repository(db_session)
     await repo.upsert_exchange(Exchange(code="hyperliquid", name="Hyperliquid", venue_type="dex"))
     await repo.upsert_exchange(Exchange(code="nado", name="Nado", venue_type="dex"))

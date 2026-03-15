@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -237,3 +238,28 @@ async def test__call_with_retry__raises_after_max_attempts(settings):
         await service._call_with_retry(always_fail, op_name="hyperliquid.fetch_instruments")
 
     assert attempts["count"] == settings.adapter_max_retries
+
+
+@pytest.mark.asyncio
+async def test__run_forever__logs_failure_and_sleeps_between_cycles(monkeypatch, settings):
+    service = IngestionService(settings)
+    calls = {"count": 0}
+    sleeps: list[int] = []
+
+    async def fake_run_once():
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("boom")
+        raise asyncio.CancelledError()
+
+    async def fake_sleep(delay: int):
+        sleeps.append(delay)
+
+    monkeypatch.setattr(service, "run_once", fake_run_once)
+    monkeypatch.setattr(service_module.asyncio, "sleep", fake_sleep)
+
+    with pytest.raises(asyncio.CancelledError):
+        await service.run_forever()
+
+    assert calls["count"] == 2
+    assert sleeps == [settings.ingest_interval_seconds]

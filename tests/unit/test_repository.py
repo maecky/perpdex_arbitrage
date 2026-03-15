@@ -85,6 +85,26 @@ async def test__insert_health_events__maps_event_fields():
 
 
 @pytest.mark.asyncio
+async def test__insert_funding_snapshots__returns_without_query_for_empty_input():
+    session = FakeAsyncSession()
+    repo = Repository(session)
+
+    await repo.insert_funding_snapshots([])
+
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
+async def test__insert_health_events__returns_without_query_for_empty_input():
+    session = FakeAsyncSession()
+    repo = Repository(session)
+
+    await repo.insert_health_events([])
+
+    assert session.calls == []
+
+
+@pytest.mark.asyncio
 async def test__list_exchanges__returns_mapping_rows_as_dicts():
     rows = [{"code": "hyperliquid", "name": "Hyperliquid"}]
     session = FakeAsyncSession(results=[FakeExecuteResult(rows=rows)])
@@ -107,6 +127,19 @@ async def test__list_instruments__adds_exchange_filter_when_present():
     assert result == rows
     assert "WHERE exchange_code = :exchange" in session.calls[0].query
     assert session.calls[0].params == {"exchange": "hyperliquid"}
+
+
+@pytest.mark.asyncio
+async def test__list_instruments__lists_all_when_exchange_missing():
+    rows = [{"exchange_code": "hyperliquid", "external_symbol": "BTC"}]
+    session = FakeAsyncSession(results=[FakeExecuteResult(rows=rows)])
+    repo = Repository(session)
+
+    result = await repo.list_instruments()
+
+    assert result == rows
+    assert "ORDER BY exchange_code, external_symbol" in session.calls[0].query
+    assert session.calls[0].params is None
 
 
 @pytest.mark.asyncio

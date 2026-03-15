@@ -31,6 +31,35 @@ services:
     ports:
       - "8000:8000"
 
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        INSTALL_DEV: "true"
+    container_name: perpdex-test
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-perpdex}:${POSTGRES_PASSWORD:-perpdex}@timescaledb:5432/${POSTGRES_DB:-perpdex}
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    command:
+      [
+        "pytest",
+        "--cov=perpdex.api.main",
+        "--cov=perpdex.config",
+        "--cov=perpdex.db.migrate",
+        "--cov=perpdex.db.repository",
+        "--cov=perpdex.db.session",
+        "--cov=perpdex.ingestion.service",
+        "--cov=perpdex.adapters.registry",
+        "--cov-report=term-missing",
+        "--cov-report=xml",
+        "--cov-fail-under=80",
+        "tests/unit",
+        "tests/integration",
+      ]
+
   ingestor:
     build:
       context: .

@@ -30,7 +30,7 @@ Phase 1 intentionally prioritizes funding-rate ingestion and symbol coverage ove
 - [x] funding-rate snapshot ingestion pipeline
 - [x] normalized storage schema for exchanges, instruments, and funding snapshots
 - [x] REST API endpoints for latest and historical funding data
-- [ ] support for venue-specific categories such as crypto, indices, FX, commodities, or other tradfi-style markets if exposed by the venue
+
 
 ### Deferred to later phases
 
@@ -287,23 +287,18 @@ This approach allows each new exchange to implement a clear contract without imp
 ## Proposed Project Structure
 
 ```text
-apps/
+src/perpdex/
   api/
   ingestor/
-  worker/
-src/
   domain/
   application/
   adapters/
     exchanges/
-    db/
-    api/
+  db/
 migrations/
-deploy/
-  docker-compose.yml
+docker-compose.yml
 Dockerfile.api
 Dockerfile.ingestor
-Dockerfile.worker
 ```
 
 ## Dockerized Services

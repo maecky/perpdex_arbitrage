@@ -49,19 +49,27 @@ docker compose up --build
 
 ```bash
 uv sync
-uv run python -m apps.ingestor.main
-uv run uvicorn apps.api.main:app --reload --host 0.0.0.0 --port 8000
+uv run python -m perpdex.ingestor.main
+uv run uvicorn perpdex.api.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+## Tests
+
+Docker:
+
+```bash
+docker compose run --build --rm test
+```
+
+This runs unit, integration, and API tests with coverage enforcement (`80%` minimum).
 
 ## Structure
 
 ```text
-apps/
+src/perpdex/
   api/main.py
   ingestor/main.py
-src/perpdex/
   adapters/
-  api/
   db/
   domain/
   ingestion/

@@ -15,9 +15,8 @@ RUN apt-get update && \
 
 COPY pyproject.toml uv.lock README.md /app/
 COPY src /app/src
-COPY apps /app/apps
 COPY migrations /app/migrations
 
 RUN uv sync --frozen --no-dev
 
-CMD ["python", "-m", "apps.ingestor.main"]
+CMD ["python", "-m", "perpdex.ingestor.main"]

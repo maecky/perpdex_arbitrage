@@ -9,6 +9,11 @@ from typing import Any
 import httpx
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import (
+    HOURLY_FUNDING_INTERVAL_HOURS,
+    HOURLY_FUNDING_INTERVAL_SECONDS,
+    normalize_funding_rate,
+)
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 logger = logging.getLogger(__name__)
@@ -34,7 +39,9 @@ class EdgeXAdapter(ExchangeAdapter):
         coins = data.get("coinList", [])
         contracts = data.get("contractList", [])
         coin_by_id = {
-            str(item.get("coinId")): item for item in coins if isinstance(item, dict) and item.get("coinId")
+            str(item.get("coinId")): item
+            for item in coins
+            if isinstance(item, dict) and item.get("coinId")
         }
 
         instruments: list[Instrument] = []
@@ -70,7 +77,9 @@ class EdgeXAdapter(ExchangeAdapter):
     async def fetch_funding_rates(
         self, instruments: list[Instrument] | None = None
     ) -> list[FundingSnapshot]:
-        payload = await self._get("/api/v1/public/meta/getMetaData", operation="fetch_funding_rates")
+        payload = await self._get(
+            "/api/v1/public/meta/getMetaData", operation="fetch_funding_rates"
+        )
         if payload is None:
             return []
 
@@ -130,14 +139,21 @@ class EdgeXAdapter(ExchangeAdapter):
         if not isinstance(latest, dict):
             return None
 
-        funding_rate = _decimal_or_none(latest.get("fundingRate"))
-        if funding_rate is None:
+        funding_rate_raw = _decimal_or_none(latest.get("fundingRate"))
+        if funding_rate_raw is None:
             return None
+
+        funding_interval_minutes = latest.get("fundingRateIntervalMin")
+        funding_interval_hours = _funding_interval_hours(funding_interval_minutes)
+        funding_interval_seconds = _funding_interval_seconds(funding_interval_minutes)
 
         return FundingSnapshot(
             exchange=self.name,
             symbol=symbol,
-            funding_rate=funding_rate,
+            funding_rate=normalize_funding_rate(funding_rate_raw, funding_interval_seconds),
+            funding_rate_raw=funding_rate_raw,
+            funding_interval_hours=funding_interval_hours,
+            funding_interval_seconds=funding_interval_seconds,
             funding_time=_datetime_or_none(
                 latest.get("fundingTimestamp") or latest.get("fundingTime")
             ),
@@ -227,3 +243,27 @@ def _is_tradfi_symbol(symbol: str) -> bool:
     upper = symbol.upper()
     hints = ("SPX", "NDX", "DJI", "DAX", "FTSE", "XAU", "GOLD", "WTI", "EUR", "JPY", "GBP")
     return any(hint in upper for hint in hints)
+
+
+def _funding_interval_hours(value: Any) -> int:
+    if value is None:
+        return HOURLY_FUNDING_INTERVAL_HOURS
+    try:
+        minutes = int(value)
+    except (TypeError, ValueError):
+        return HOURLY_FUNDING_INTERVAL_HOURS
+    if minutes <= 0:
+        return HOURLY_FUNDING_INTERVAL_HOURS
+    return max(HOURLY_FUNDING_INTERVAL_HOURS, minutes // 60)
+
+
+def _funding_interval_seconds(value: Any) -> int:
+    if value is None:
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    try:
+        minutes = int(value)
+    except (TypeError, ValueError):
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    if minutes <= 0:
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    return minutes * 60

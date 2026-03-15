@@ -48,6 +48,11 @@ container that consumes the existing REST API to visualise funding rates.
 - [x] 3.3 Zero / null → neutral (grey)
 - [x] 3.4 Intensity scales with magnitude (darker = more extreme)
 
+### Phase 3.5 – Funding Timeframe Normalization
+- [x] 3.5.1 Normalize stored funding rates to a common 1-hour basis in the backend
+- [x] 3.5.2 Persist original funding rate and source interval metadata in the database
+- [x] 3.5.3 Expose normalized funding data through the existing REST endpoints
+
 ### Phase 4 – Symbol Filter
 - [x] 4.1 Search/filter input above table (case-insensitive substring match on symbol)
 - [x] 4.2 Filter state stored in URL query param `?symbol=BTC` for shareability
@@ -75,6 +80,7 @@ container that consumes the existing REST API to visualise funding rates.
 - [ ] 7.5 **Export CSV**: download current table as CSV
 - [ ] 7.6 **Dark mode**: toggle via Tailwind `dark:` classes
 - [x] 7.7 **Mobile responsive**: collapsible exchange columns on small screens
+- [x] 7.8 **Timeframe selector**: switch between `1h`, `4h`, `8h`, `1d`, and `APY` views
 
 ### Phase 8 – Quality Guardrails
 - [x] 8.1 Add reusable funding-table helpers for normalization and cell formatting

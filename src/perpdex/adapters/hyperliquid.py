@@ -7,12 +7,19 @@ from typing import Any
 import httpx
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import (
+    HOURLY_FUNDING_INTERVAL_HOURS,
+    HOURLY_FUNDING_INTERVAL_SECONDS,
+    normalize_funding_rate,
+)
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 
 class HyperliquidAdapter(ExchangeAdapter):
     name = "hyperliquid"
     base_url = "https://api.hyperliquid.xyz"
+    funding_interval_hours = HOURLY_FUNDING_INTERVAL_HOURS
+    funding_interval_seconds = HOURLY_FUNDING_INTERVAL_SECONDS
 
     async def fetch_instruments(self) -> list[Instrument]:
         payload = {"type": "metaAndAssetCtxs"}
@@ -76,15 +83,20 @@ class HyperliquidAdapter(ExchangeAdapter):
             if symbol_filter is not None and symbol not in symbol_filter:
                 continue
 
-            funding_rate = _decimal_or_none(ctx.get("funding"))
-            if funding_rate is None:
+            funding_rate_raw = _decimal_or_none(ctx.get("funding"))
+            if funding_rate_raw is None:
                 continue
 
             snapshots.append(
                 FundingSnapshot(
                     exchange=self.name,
                     symbol=symbol,
-                    funding_rate=funding_rate,
+                    funding_rate=normalize_funding_rate(
+                        funding_rate_raw, self.funding_interval_seconds
+                    ),
+                    funding_rate_raw=funding_rate_raw,
+                    funding_interval_hours=self.funding_interval_hours,
+                    funding_interval_seconds=self.funding_interval_seconds,
                     funding_time=datetime.now(timezone.utc),
                     mark_price=_decimal_or_none(ctx.get("markPx")),
                     index_price=_decimal_or_none(ctx.get("oraclePx")),

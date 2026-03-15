@@ -6,7 +6,13 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import { formatRate, getMagnitudeClass, getSpread } from '../lib/funding'
+import {
+  convertFundingRate,
+  formatRate,
+  getMagnitudeClass,
+  getSpread,
+  getTimeframeLabel,
+} from '../lib/funding'
 
 export default function FundingTable({
   data,
@@ -14,13 +20,14 @@ export default function FundingTable({
   onSelectSymbol,
   sorting,
   setSorting,
+  timeframe,
 }) {
   const columns = React.useMemo(() => {
     const symbolColumn = {
       accessorKey: 'symbol',
       header: 'Symbol',
       cell: ({ row }) => {
-        const spread = getSpread(row.original, exchanges)
+        const spread = getSpread(row.original, exchanges, timeframe)
 
         return (
           <button
@@ -32,7 +39,7 @@ export default function FundingTable({
               {row.original.symbol}
             </span>
             <span className="text-xs text-slate-500">
-              {spread === null ? 'Single venue' : `Spread ${(spread * 100).toFixed(4)}%`}
+              {spread === null ? 'Single venue' : `${getTimeframeLabel(timeframe)} spread ${(spread * 100).toFixed(4)}%`}
             </span>
           </button>
         )
@@ -42,7 +49,7 @@ export default function FundingTable({
 
     const exchangeColumns = exchanges.map((exchange) => ({
       id: exchange.code,
-      accessorFn: (row) => row.rates[exchange.code]?.funding_rate ?? null,
+      accessorFn: (row) => convertFundingRate(row.rates[exchange.code] ?? null, timeframe),
       header: () => (
         <div className="space-y-1">
           <div>{exchange.code.toUpperCase()}</div>
@@ -54,24 +61,28 @@ export default function FundingTable({
       cell: ({ row }) => {
         const snapshot = row.original.rates[exchange.code]
         const value = snapshot?.funding_rate ?? null
+        const sourceInterval = snapshot?.funding_interval_hours ?? null
 
         return (
           <button
             type="button"
             onClick={() => onSelectSymbol(row.original, exchange.code)}
             className={clsx(
-              'w-full rounded-2xl px-3 py-3 text-center text-sm font-semibold tabular-nums transition hover:scale-[1.01]',
-              getMagnitudeClass(value),
+              'flex w-full flex-col items-center gap-1 rounded-2xl px-3 py-3 text-center text-sm font-semibold tabular-nums transition hover:scale-[1.01]',
+              getMagnitudeClass(snapshot ?? value, timeframe),
             )}
           >
-            {formatRate(value)}
+            <span>{formatRate(snapshot ?? value, timeframe)}</span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.16em] opacity-70">
+              {sourceInterval ? `src ${sourceInterval}h` : 'src --'}
+            </span>
           </button>
         )
       },
     }))
 
     return [symbolColumn, ...exchangeColumns]
-  }, [exchanges, onSelectSymbol])
+  }, [exchanges, onSelectSymbol, timeframe])
 
   const table = useReactTable({
     data,

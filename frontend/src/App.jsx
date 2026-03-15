@@ -5,12 +5,19 @@ import FundingTable from './components/FundingTable'
 import { useExchanges } from './hooks/useExchanges'
 import { useFundingRates } from './hooks/useFundingRates'
 import { useInstruments } from './hooks/useInstruments'
-import { formatRate, getMagnitudeClass, normalizeRows } from './lib/funding'
+import {
+  formatRate,
+  getMagnitudeClass,
+  getTimeframeLabel,
+  normalizeRows,
+  TIMEFRAME_OPTIONS,
+} from './lib/funding'
 
 const HistoryDrawer = React.lazy(() => import('./components/HistoryDrawer'))
 
 const STORAGE_KEY = 'perpdex-visible-exchanges'
 const REFRESH_MS = 30_000
+const DEFAULT_TIMEFRAME = '8h'
 
 function getInitialSymbolFilter() {
   const params = new URLSearchParams(window.location.search)
@@ -55,6 +62,7 @@ export default function App() {
   const [visibleExchangeCodes, setVisibleExchangeCodes] = React.useState(null)
   const [sorting, setSorting] = React.useState([])
   const [selection, setSelection] = React.useState(null)
+  const [timeframe, setTimeframe] = React.useState(DEFAULT_TIMEFRAME)
   const [nextRefreshAt, setNextRefreshAt] = React.useState(Date.now() + REFRESH_MS)
   const [now, setNow] = React.useState(Date.now())
 
@@ -193,6 +201,26 @@ export default function App() {
                   <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-400">
                     Search symbol
                   </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {TIMEFRAME_OPTIONS.map((option) => {
+                      const selected = option === timeframe
+
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setTimeframe(option)}
+                          className={`rounded-full px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                            selected
+                              ? 'bg-slate-950 text-white'
+                              : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950'
+                          }`}
+                        >
+                          {option}
+                        </button>
+                      )
+                    })}
+                  </div>
                   <div className="mt-2 flex flex-wrap gap-3">
                     <input
                       value={symbolFilter}
@@ -211,6 +239,9 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
+                  <div className="rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900">
+                    View <span className="font-semibold">{getTimeframeLabel(timeframe)}</span>
+                  </div>
                   <div className="rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-600">
                     Last updated <span className="font-semibold text-slate-950">{formatUpdatedAt(fundingRatesQuery.data ?? [])}</span>
                   </div>
@@ -298,6 +329,7 @@ export default function App() {
                     }
                     sorting={sorting}
                     setSorting={setSorting}
+                    timeframe={timeframe}
                   />
                 </div>
 
@@ -352,15 +384,25 @@ export default function App() {
                                     <div className="mt-1 text-sm text-slate-600">{exchange.name}</div>
                                   </div>
                                   <span
-                                    className={`rounded-full px-3 py-2 text-sm font-semibold tabular-nums ${getMagnitudeClass(value)}`}
+                                    className={`rounded-full px-3 py-2 text-sm font-semibold tabular-nums ${getMagnitudeClass(snapshot ?? value, timeframe)}`}
                                   >
-                                    {formatRate(value)}
+                                    {formatRate(snapshot ?? value, timeframe)}
                                   </span>
                                 </button>
                               )
                             })
                           )}
                         </div>
+                        {visibleExchanges.length > 0 ? (
+                          <div className="border-t border-slate-100 px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                            {visibleExchanges
+                              .map((exchange) => {
+                                const sourceInterval = row.rates[exchange.code]?.funding_interval_hours
+                                return `${exchange.code} src ${sourceInterval ? `${sourceInterval}h` : '--'}`
+                              })
+                              .join(' • ')}
+                          </div>
+                        ) : null}
                       </article>
                     ))
                   )}
@@ -376,6 +418,7 @@ export default function App() {
           selection={selection}
           onClose={() => setSelection(null)}
           exchanges={exchanges}
+          timeframe={timeframe}
         />
       </React.Suspense>
     </div>

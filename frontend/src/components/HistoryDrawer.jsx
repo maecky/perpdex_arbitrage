@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 
 import { useFundingHistory } from '../hooks/useFundingHistory'
+import { convertFundingRate, getTimeframeLabel } from '../lib/funding'
 
 const SERIES_COLORS = ['#0f766e', '#0284c7', '#8b5cf6', '#dc2626', '#ea580c', '#65a30d']
 
@@ -23,7 +24,7 @@ function formatTimestamp(value) {
   }).format(new Date(value))
 }
 
-function toChartData(history) {
+function toChartData(history, timeframe) {
   const points = new Map()
 
   history
@@ -32,18 +33,19 @@ function toChartData(history) {
     .forEach((entry) => {
       const key = entry.ts
       const point = points.get(key) ?? { ts: key, label: formatTimestamp(key) }
-      point[entry.exchange_code] = Number(entry.funding_rate) * 100
+      const converted = convertFundingRate(entry, timeframe)
+      point[entry.exchange_code] = converted === null ? null : converted * 100
       points.set(key, point)
     })
 
   return Array.from(points.values())
 }
 
-export default function HistoryDrawer({ selection, onClose, exchanges }) {
+export default function HistoryDrawer({ selection, onClose, exchanges, timeframe }) {
   const { row, exchange } = selection ?? {}
   const { data, isLoading, isError, error } = useFundingHistory(selection)
 
-  const chartData = React.useMemo(() => toChartData(data ?? []), [data])
+  const chartData = React.useMemo(() => toChartData(data ?? [], timeframe), [data, timeframe])
   const series = React.useMemo(() => {
     const codes = exchange
       ? [exchange]
@@ -70,6 +72,19 @@ export default function HistoryDrawer({ selection, onClose, exchanges }) {
             <p className="mt-2 text-sm text-slate-600">
               Compare the latest 500 snapshots from {exchange ? 'the selected venue' : 'each venue'}.
             </p>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
+              Viewing {getTimeframeLabel(timeframe)} funding
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {Object.entries(row?.rates ?? {}).map(([code, snapshot]) => (
+                <span
+                  key={code}
+                  className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600"
+                >
+                  {code} src {snapshot?.funding_interval_hours ?? '--'}h
+                </span>
+              ))}
+            </div>
           </div>
           <button
             type="button"

@@ -36,9 +36,9 @@ class IngestionService:
 
         async with session_maker() as session:
             repo = Repository(session)
-            health_events: list[IngestionHealthEvent] = []
 
             for adapter in adapters:
+                health_events: list[IngestionHealthEvent] = []
                 await repo.upsert_exchange(
                     Exchange(code=adapter.name, name=adapter.name.capitalize(), venue_type="dex")
                 )
@@ -95,8 +95,8 @@ class IngestionService:
                         )
                     )
 
-            await repo.insert_health_events(health_events)
-            await session.commit()
+                await repo.insert_health_events(health_events)
+                await session.commit()
 
     def _should_discover_symbols(self, exchange: str, now: datetime) -> bool:
         next_discovery = self._next_symbol_discovery_at.get(exchange)

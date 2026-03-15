@@ -9,6 +9,7 @@ from typing import Any
 from paradex_py import Paradex
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import normalize_funding_rate
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 logger = logging.getLogger(__name__)
@@ -18,6 +19,8 @@ class ParadexAdapter(ExchangeAdapter):
     """Paradex market-data adapter backed by the official Paradex SDK."""
 
     name = "paradex"
+    funding_interval_hours = 8
+    funding_interval_seconds = 8 * 3600
 
     async def fetch_instruments(self) -> list[Instrument]:
         rows = await self._fetch_markets()
@@ -62,19 +65,22 @@ class ParadexAdapter(ExchangeAdapter):
                 continue
 
             latest = rows[0]
-            funding_rate = _decimal_or_none(
-                latest.get("funding_rate")
-                or latest.get("fundingRate")
-                or latest.get("rate")
+            funding_rate_raw = _decimal_or_none(
+                latest.get("funding_rate") or latest.get("fundingRate") or latest.get("rate")
             )
-            if funding_rate is None:
+            if funding_rate_raw is None:
                 continue
 
             snapshots.append(
                 FundingSnapshot(
                     exchange=self.name,
                     symbol=symbol,
-                    funding_rate=funding_rate,
+                    funding_rate=normalize_funding_rate(
+                        funding_rate_raw, self.funding_interval_seconds
+                    ),
+                    funding_rate_raw=funding_rate_raw,
+                    funding_interval_hours=self.funding_interval_hours,
+                    funding_interval_seconds=self.funding_interval_seconds,
                     funding_time=_datetime_or_none(
                         latest.get("funding_time")
                         or latest.get("created_at")
@@ -93,7 +99,9 @@ class ParadexAdapter(ExchangeAdapter):
         try:
             payload = client.api_client.fetch_markets()
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Paradex SDK market lookup failed; returning empty result. Details: %s", exc)
+            logger.warning(
+                "Paradex SDK market lookup failed; returning empty result. Details: %s", exc
+            )
             return []
         finally:
             await _close_client(client)

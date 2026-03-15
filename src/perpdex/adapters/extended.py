@@ -7,6 +7,11 @@ from x10.perpetual.configuration import MAINNET_CONFIG
 from x10.perpetual.trading_client.trading_client import PerpetualTradingClient
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import (
+    HOURLY_FUNDING_INTERVAL_HOURS,
+    HOURLY_FUNDING_INTERVAL_SECONDS,
+    normalize_funding_rate,
+)
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 logger = logging.getLogger(__name__)
@@ -16,9 +21,11 @@ class ExtendedAdapter(ExchangeAdapter):
     """Extended market-data adapter backed by the official X10 SDK."""
 
     name = "extended"
+    funding_interval_hours = HOURLY_FUNDING_INTERVAL_HOURS
+    funding_interval_seconds = HOURLY_FUNDING_INTERVAL_SECONDS
 
     async def fetch_instruments(self) -> list[Instrument]:
-        markets = await self._get_markets()
+        markets = await self._get_markets() or []
         instruments: list[Instrument] = []
 
         for market in markets:
@@ -41,7 +48,7 @@ class ExtendedAdapter(ExchangeAdapter):
     async def fetch_funding_rates(
         self, instruments: list[Instrument] | None = None
     ) -> list[FundingSnapshot]:
-        markets = await self._get_markets()
+        markets = await self._get_markets() or []
         symbol_filter = {item.external_symbol for item in instruments} if instruments else None
 
         snapshots: list[FundingSnapshot] = []
@@ -50,15 +57,20 @@ class ExtendedAdapter(ExchangeAdapter):
                 continue
 
             stats = market.market_stats
-            funding_rate = _decimal_or_none(stats.funding_rate)
-            if funding_rate is None:
+            funding_rate_raw = _decimal_or_none(stats.funding_rate)
+            if funding_rate_raw is None:
                 continue
 
             snapshots.append(
                 FundingSnapshot(
                     exchange=self.name,
                     symbol=market.name,
-                    funding_rate=funding_rate,
+                    funding_rate=normalize_funding_rate(
+                        funding_rate_raw, self.funding_interval_seconds
+                    ),
+                    funding_rate_raw=funding_rate_raw,
+                    funding_interval_hours=self.funding_interval_hours,
+                    funding_interval_seconds=self.funding_interval_seconds,
                     mark_price=_decimal_or_none(stats.mark_price),
                     index_price=_decimal_or_none(stats.index_price),
                     open_interest=_decimal_or_none(stats.open_interest),

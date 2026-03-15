@@ -47,6 +47,9 @@ async def test__insert_funding_snapshots__serializes_payload_and_maps_fields():
             "exchange_code": "hyperliquid",
             "symbol": "BTC",
             "funding_rate": Decimal("0.001"),
+            "funding_rate_raw": Decimal("0.001"),
+            "funding_interval_hours": 1,
+            "funding_interval_seconds": 3600,
             "funding_time": datetime(2024, 1, 1, tzinfo=timezone.utc),
             "mark_price": Decimal("100"),
             "index_price": Decimal("99"),
@@ -166,6 +169,18 @@ async def test__funding_history__uses_limit_and_exchange_filter():
     assert result == rows
     assert "AND exchange_code = :exchange" in session.calls[0].query
     assert session.calls[0].params == {"symbol": "BTC", "limit": 25, "exchange": "hyperliquid"}
+
+
+@pytest.mark.asyncio
+async def test__funding_latest__selects_normalized_rate_columns():
+    session = FakeAsyncSession(results=[FakeExecuteResult(rows=[])])
+    repo = Repository(session)
+
+    await repo.funding_latest()
+
+    assert "funding_rate_raw" in session.calls[0].query
+    assert "funding_interval_hours" in session.calls[0].query
+    assert "funding_interval_seconds" in session.calls[0].query
 
 
 @pytest.mark.asyncio

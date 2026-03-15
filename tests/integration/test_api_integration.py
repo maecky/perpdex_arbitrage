@@ -48,6 +48,9 @@ async def test__api_endpoints__return_seeded_exchange_instrument_and_funding_dat
     assert len(latest_payload) == 1
     assert latest_payload[0]["symbol"] == "BTC"
     assert latest_payload[0]["funding_rate"] == "0.002000000000000000"
+    assert latest_payload[0]["funding_rate_raw"] == "0.002000000000000000"
+    assert latest_payload[0]["funding_interval_hours"] == 1
+    assert latest_payload[0]["funding_interval_seconds"] == 3600
 
     assert history_response.status_code == 200
     history_payload = history_response.json()

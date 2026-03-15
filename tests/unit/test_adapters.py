@@ -42,7 +42,9 @@ class FakeResponse:
 
 
 class FakeAsyncClient:
-    def __init__(self, *, get_responses=None, post_responses=None, get_exc: Exception | None = None):
+    def __init__(
+        self, *, get_responses=None, post_responses=None, get_exc: Exception | None = None
+    ):
         self.get_responses = list(get_responses or [])
         self.post_responses = list(post_responses or [])
         self.get_exc = get_exc
@@ -92,7 +94,12 @@ async def test__hyperliquid_adapter__builds_instruments_and_snapshots(monkeypatc
                 [
                     {"universe": [{"name": "BTC"}, {"name": "ETH"}]},
                     [
-                        {"funding": "0.001", "markPx": "100", "oraclePx": "99", "openInterest": "12"},
+                        {
+                            "funding": "0.001",
+                            "markPx": "100",
+                            "oraclePx": "99",
+                            "openInterest": "12",
+                        },
                         {"funding": None, "markPx": "50"},
                     ],
                 ]
@@ -103,13 +110,18 @@ async def test__hyperliquid_adapter__builds_instruments_and_snapshots(monkeypatc
     adapter = HyperliquidAdapter()
 
     instruments = await adapter.fetch_instruments()
-    snapshots = await adapter.fetch_funding_rates([Instrument(exchange="hyperliquid", external_symbol="BTC", normalized_symbol="BTC")])
+    snapshots = await adapter.fetch_funding_rates(
+        [Instrument(exchange="hyperliquid", external_symbol="BTC", normalized_symbol="BTC")]
+    )
 
     assert [item.external_symbol for item in instruments] == ["BTC", "SPX"]
     assert instruments[1].is_tradfi is True
     assert len(snapshots) == 1
     assert snapshots[0].symbol == "BTC"
     assert snapshots[0].funding_rate == Decimal("0.001")
+    assert snapshots[0].funding_rate_raw == Decimal("0.001")
+    assert snapshots[0].funding_interval_hours == 1
+    assert snapshots[0].funding_interval_seconds == 3600
 
 
 @pytest.mark.asyncio
@@ -156,9 +168,15 @@ async def test__extended_adapter__maps_markets_and_handles_errors(monkeypatch):
     monkeypatch.setattr(adapter, "_get_markets", lambda: asyncio.sleep(0, result=[market]))
 
     instruments = await adapter.fetch_instruments()
-    snapshots = await adapter.fetch_funding_rates([Instrument(exchange="extended", external_symbol="BTC-USD", normalized_symbol="BTC")])
+    snapshots = await adapter.fetch_funding_rates(
+        [Instrument(exchange="extended", external_symbol="BTC-USD", normalized_symbol="BTC")]
+    )
 
     assert instruments[0].normalized_symbol == "BTC"
+    assert snapshots[0].funding_rate == Decimal("0.001")
+    assert snapshots[0].funding_rate_raw == Decimal("0.001")
+    assert snapshots[0].funding_interval_hours == 1
+    assert snapshots[0].funding_interval_seconds == 3600
     assert snapshots[0].mark_price == Decimal("100")
 
     class FakeClient:
@@ -182,7 +200,9 @@ async def test__extended_adapter__maps_markets_and_handles_errors(monkeypatch):
 
 @pytest.mark.asyncio
 async def test__extended_adapter__skips_markets_without_funding_and_filters(monkeypatch):
-    stats = SimpleNamespace(funding_rate=None, mark_price=None, index_price=None, open_interest=None)
+    stats = SimpleNamespace(
+        funding_rate=None, mark_price=None, index_price=None, open_interest=None
+    )
     market = SimpleNamespace(
         name="BTC-USD",
         asset_name=None,
@@ -195,7 +215,9 @@ async def test__extended_adapter__skips_markets_without_funding_and_filters(monk
     monkeypatch.setattr(adapter, "_get_markets", lambda: asyncio.sleep(0, result=[market]))
 
     instruments = await adapter.fetch_instruments()
-    snapshots = await adapter.fetch_funding_rates([Instrument(exchange="extended", external_symbol="ETH-USD", normalized_symbol="ETH")])
+    snapshots = await adapter.fetch_funding_rates(
+        [Instrument(exchange="extended", external_symbol="ETH-USD", normalized_symbol="ETH")]
+    )
 
     assert instruments[0].base_asset == "BTC"
     assert instruments[0].quote_asset == "USD"
@@ -242,7 +264,10 @@ async def test__paradex_adapter__maps_market_and_funding_rows(monkeypatch):
     snapshots = await adapter.fetch_funding_rates(instruments)
 
     assert instruments[0].normalized_symbol == "BTC"
-    assert snapshots[0].funding_rate == Decimal("0.01")
+    assert snapshots[0].funding_rate == Decimal("0.00125")
+    assert snapshots[0].funding_rate_raw == Decimal("0.01")
+    assert snapshots[0].funding_interval_hours == 8
+    assert snapshots[0].funding_interval_seconds == 28800
 
 
 @pytest.mark.asyncio
@@ -252,18 +277,27 @@ async def test__paradex_adapter__fetches_symbols_when_instruments_missing(monkey
         adapter,
         "fetch_instruments",
         lambda: asyncio.sleep(
-            0, result=[Instrument(exchange="paradex", external_symbol="BTC-USD-PERP", normalized_symbol="BTC")]
+            0,
+            result=[
+                Instrument(
+                    exchange="paradex", external_symbol="BTC-USD-PERP", normalized_symbol="BTC"
+                )
+            ],
         ),
     )
     monkeypatch.setattr(
         adapter,
         "_fetch_funding_rows",
-        lambda symbol: asyncio.sleep(0, result=[{"rate": "0.03", "created_at": "2024-01-01T00:00:00"}]),
+        lambda symbol: asyncio.sleep(
+            0, result=[{"rate": "0.03", "created_at": "2024-01-01T00:00:00"}]
+        ),
     )
 
     snapshots = await adapter.fetch_funding_rates()
 
-    assert snapshots[0].funding_rate == Decimal("0.03")
+    assert snapshots[0].funding_rate == Decimal("0.00375")
+    assert snapshots[0].funding_rate_raw == Decimal("0.03")
+    assert snapshots[0].funding_interval_seconds == 28800
     assert snapshots[0].funding_time.tzinfo == timezone.utc
 
 
@@ -314,7 +348,9 @@ async def test__paradex_sdk_helpers__cover_error_paths(monkeypatch):
         def __init__(self, env):
             self.api_client = SimpleNamespace(
                 fetch_markets=lambda: (_ for _ in ()).throw(RuntimeError("markets fail")),
-                fetch_funding_data=lambda params: (_ for _ in ()).throw(RuntimeError("funding fail")),
+                fetch_funding_data=lambda params: (_ for _ in ()).throw(
+                    RuntimeError("funding fail")
+                ),
             )
 
         async def close(self):
@@ -347,7 +383,11 @@ async def test__nado_adapter__maps_pairs_snapshots_and_errors(monkeypatch):
         post_responses=[
             FakeResponse(
                 {
-                    "a": {"product_id": 7, "funding_rate_x18": "1000000000000000", "update_time": "2024-01-01T00:00:00Z"},
+                    "a": {
+                        "product_id": 7,
+                        "funding_rate_x18": "1000000000000000",
+                        "update_time": "2024-01-01T00:00:00Z",
+                    },
                     "b": {"product_id": 8, "funding_rate_x18": None},
                 }
             )
@@ -360,7 +400,10 @@ async def test__nado_adapter__maps_pairs_snapshots_and_errors(monkeypatch):
 
     assert [item.external_symbol for item in instruments] == ["BTC-USD", "SPX-USD"]
     assert instruments[1].is_tradfi is True
-    assert snapshots[0].funding_rate == Decimal("0.001")
+    assert snapshots[0].funding_rate == Decimal("0.001") / Decimal("24")
+    assert snapshots[0].funding_rate_raw == Decimal("0.001")
+    assert snapshots[0].funding_interval_seconds == 86400
+    assert snapshots[0].funding_interval_hours == 24
 
     error_client = FakeAsyncClient(get_exc=RuntimeError("boom"))
     monkeypatch.setattr(nado_module.httpx, "AsyncClient", lambda **kwargs: error_client)
@@ -398,7 +441,10 @@ async def test__nado_adapter__covers_empty_and_invalid_branches(monkeypatch):
     monkeypatch.setattr(
         adapter,
         "_get_pairs",
-        lambda: asyncio.sleep(0, result=[{"ticker_id": "ETH-USD", "base": "ETH-PERP", "quote": "USD", "product_id": 2}]),
+        lambda: asyncio.sleep(
+            0,
+            result=[{"ticker_id": "ETH-USD", "base": "ETH-PERP", "quote": "USD", "product_id": 2}],
+        ),
     )
     assert await adapter.fetch_funding_rates() == []
     assert nado_module._datetime_or_none("") is None
@@ -418,7 +464,10 @@ async def test__edgex_adapter__maps_metadata_and_funding(monkeypatch):
             0,
             result={
                 "data": {
-                    "coinList": [{"coinId": 1, "coinName": "BTC"}, {"coinId": 2, "coinName": "USD"}],
+                    "coinList": [
+                        {"coinId": 1, "coinName": "BTC"},
+                        {"coinId": 2, "coinName": "USD"},
+                    ],
                     "contractList": [
                         {
                             "contractName": "BTC-PERP",
@@ -449,7 +498,9 @@ async def test__edgex_adapter__maps_metadata_and_funding(monkeypatch):
     )
 
     instruments = await adapter.fetch_instruments()
-    snapshots = await adapter.fetch_funding_rates([Instrument(exchange="edgex", external_symbol="BTC-PERP", normalized_symbol="BTC")])
+    snapshots = await adapter.fetch_funding_rates(
+        [Instrument(exchange="edgex", external_symbol="BTC-PERP", normalized_symbol="BTC")]
+    )
 
     assert instruments[0].base_asset == "BTC"
     assert instruments[1].category == "equity"
@@ -463,7 +514,9 @@ async def test__edgex_adapter__covers_invalid_metadata_branches(monkeypatch):
     assert await adapter.fetch_instruments() == []
     assert await adapter.fetch_funding_rates() == []
 
-    monkeypatch.setattr(adapter, "_get", lambda path, operation: asyncio.sleep(0, result={"data": []}))
+    monkeypatch.setattr(
+        adapter, "_get", lambda path, operation: asyncio.sleep(0, result={"data": []})
+    )
     assert await adapter.fetch_instruments() == []
     assert await adapter.fetch_funding_rates() == []
 
@@ -472,7 +525,12 @@ async def test__edgex_adapter__covers_invalid_metadata_branches(monkeypatch):
         "_get",
         lambda path, operation: asyncio.sleep(
             0,
-            result={"data": {"coinList": ["bad"], "contractList": ["bad", {"contractName": "", "contractId": None}]}}
+            result={
+                "data": {
+                    "coinList": ["bad"],
+                    "contractList": ["bad", {"contractName": "", "contractId": None}],
+                }
+            },
         ),
     )
     assert await adapter.fetch_instruments() == []
@@ -483,7 +541,19 @@ async def test__edgex_adapter__covers_invalid_metadata_branches(monkeypatch):
 async def test__edgex_http_helpers__cover_error_and_parsing_paths(monkeypatch):
     fake_client = FakeAsyncClient(
         get_responses=[
-            FakeResponse({"data": [{"fundingRate": "0.02", "fundingTimestamp": "1704067200000", "markPrice": "10", "indexPrice": "9"}]}),
+            FakeResponse(
+                {
+                    "data": [
+                        {
+                            "fundingRate": "0.02",
+                            "fundingRateIntervalMin": "240",
+                            "fundingTimestamp": "1704067200000",
+                            "markPrice": "10",
+                            "indexPrice": "9",
+                        }
+                    ]
+                }
+            ),
             FakeResponse({"ok": True}),
             FakeResponse("bad"),
         ]
@@ -492,7 +562,10 @@ async def test__edgex_http_helpers__cover_error_and_parsing_paths(monkeypatch):
 
     snapshot = await adapter._fetch_contract_funding(fake_client, "BTC-PERP", "1")
     assert snapshot is not None
-    assert snapshot.funding_rate == Decimal("0.02")
+    assert snapshot.funding_rate == Decimal("0.005")
+    assert snapshot.funding_rate_raw == Decimal("0.02")
+    assert snapshot.funding_interval_hours == 4
+    assert snapshot.funding_interval_seconds == 14400
 
     monkeypatch.setattr(edgex_module.httpx, "AsyncClient", lambda **kwargs: fake_client)
     assert await adapter._get("/x", "op") == {"ok": True}
@@ -517,7 +590,9 @@ async def test__edgex_http_helpers__cover_none_and_invalid_rows():
     wrong_shape_client = FakeAsyncClient(get_responses=[FakeResponse({"data": ["bad"]})])
     assert await adapter._fetch_contract_funding(wrong_shape_client, "BTC-PERP", "1") is None
 
-    bad_rate_client = FakeAsyncClient(get_responses=[FakeResponse({"data": [{"fundingRate": None}]})])
+    bad_rate_client = FakeAsyncClient(
+        get_responses=[FakeResponse({"data": [{"fundingRate": None}]})]
+    )
     assert await adapter._fetch_contract_funding(bad_rate_client, "BTC-PERP", "1") is None
 
     error_client = FakeAsyncClient(get_exc=RuntimeError("boom"))
@@ -529,6 +604,8 @@ async def test__edgex_http_helpers__cover_none_and_invalid_rows():
     assert edgex_datetime_or_none(datetime(2024, 1, 1)).tzinfo == timezone.utc
     assert edgex_datetime_or_none("bad") is None
     assert edgex_datetime_or_none("") is None
+    assert edgex_module._funding_interval_hours("240") == 4
+    assert edgex_module._funding_interval_seconds("240") == 14400
     assert edgex_is_tradfi_symbol("BTC-USD") is False
 
 
@@ -557,14 +634,23 @@ async def test__variational_adapter__maps_stats_and_helper_functions(monkeypatch
     )
 
     instruments = await adapter.fetch_instruments()
-    snapshots = await adapter.fetch_funding_rates([Instrument(exchange="variational", external_symbol="BTC", normalized_symbol="BTC")])
+    snapshots = await adapter.fetch_funding_rates(
+        [Instrument(exchange="variational", external_symbol="BTC", normalized_symbol="BTC")]
+    )
 
     assert instruments[1].is_tradfi is True
+    assert snapshots[0].funding_rate == Decimal("0.01") / Decimal("8760")
+    assert snapshots[0].funding_rate_raw == Decimal("0.01")
+    assert snapshots[0].funding_interval_hours == 1
+    assert snapshots[0].funding_interval_seconds == 3600
     assert snapshots[0].open_interest == Decimal("5")
     assert variational_module._coerce_str(" y ") == "y"
     assert variational_module._decimal_or_none("bad") is None
     assert variational_module._datetime_or_none("2024-01-01T00:00:00Z").tzinfo == timezone.utc
-    assert variational_module._open_interest({"long_open_interest": "0", "short_open_interest": "0"}) is None
+    assert (
+        variational_module._open_interest({"long_open_interest": "0", "short_open_interest": "0"})
+        is None
+    )
     assert variational_module._is_tradfi_symbol("GOLD", None) is True
 
 
@@ -583,7 +669,9 @@ async def test__variational_adapter__covers_invalid_listing_branches(monkeypatch
     assert await adapter.fetch_instruments() == []
     assert await adapter.fetch_funding_rates() == []
 
-    monkeypatch.setattr(adapter, "_fetch_stats", lambda operation: asyncio.sleep(0, result={"listings": {}}))
+    monkeypatch.setattr(
+        adapter, "_fetch_stats", lambda operation: asyncio.sleep(0, result={"listings": {}})
+    )
     assert await adapter.fetch_instruments() == []
     assert await adapter.fetch_funding_rates() == []
 
@@ -601,7 +689,17 @@ async def test__variational_adapter__covers_invalid_listing_branches(monkeypatch
             },
         ),
     )
-    assert await adapter.fetch_instruments() == [Instrument(exchange="variational", external_symbol="ETH", normalized_symbol="ETH", base_asset="ETH", quote_asset="USD", category="perp", is_tradfi=False)]
+    assert await adapter.fetch_instruments() == [
+        Instrument(
+            exchange="variational",
+            external_symbol="ETH",
+            normalized_symbol="ETH",
+            base_asset="ETH",
+            quote_asset="USD",
+            category="perp",
+            is_tradfi=False,
+        )
+    ]
     assert await adapter.fetch_funding_rates() == []
     assert variational_module._coerce_str(None) is None
     assert variational_module._datetime_or_none(None) is None
@@ -609,4 +707,5 @@ async def test__variational_adapter__covers_invalid_listing_branches(monkeypatch
     assert variational_module._datetime_or_none(1704067200000).tzinfo == timezone.utc
     assert variational_module._datetime_or_none("bad") is None
     assert variational_module._open_interest("bad") is None
+    assert variational_module._funding_interval_seconds(14400) == 14400
     assert variational_module._is_tradfi_symbol("BTC", None) is False

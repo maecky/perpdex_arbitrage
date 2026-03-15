@@ -20,6 +20,9 @@ async def test__repository__persists_and_returns_exchange_instrument_and_funding
     assert [row["external_symbol"] for row in instruments] == ["BTC-PERP"]
     assert len(latest) == 1
     assert str(latest[0]["funding_rate"]) == "0.002000000000000000"
+    assert str(latest[0]["funding_rate_raw"]) == "0.002000000000000000"
+    assert latest[0]["funding_interval_hours"] == 1
+    assert latest[0]["funding_interval_seconds"] == 3600
     assert [str(row["funding_rate"]) for row in history] == [
         "0.002000000000000000",
         "0.001000000000000000",

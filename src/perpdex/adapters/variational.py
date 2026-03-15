@@ -8,6 +8,10 @@ from typing import Any
 import httpx
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import (
+    HOURLY_FUNDING_INTERVAL_HOURS,
+    HOURLY_FUNDING_INTERVAL_SECONDS,
+)
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 logger = logging.getLogger(__name__)
@@ -19,6 +23,7 @@ class VariationalAdapter(ExchangeAdapter):
     name = "variational"
     timeout_seconds = 20
     stats_url = "https://omni-client-api.prod.ap-northeast-1.variational.io/metadata/stats"
+    annual_hours = Decimal("8760")
 
     async def fetch_instruments(self) -> list[Instrument]:
         payload = await self._fetch_stats("fetch_instruments")
@@ -76,9 +81,14 @@ class VariationalAdapter(ExchangeAdapter):
             if symbol_filter is not None and symbol not in symbol_filter:
                 continue
 
-            funding_rate = _decimal_or_none(item.get("funding_rate"))
-            if funding_rate is None:
+            funding_rate_raw = _decimal_or_none(item.get("funding_rate"))
+            if funding_rate_raw is None:
                 continue
+
+            funding_interval_seconds = _funding_interval_seconds(item.get("funding_interval_s"))
+            funding_interval_hours = max(
+                HOURLY_FUNDING_INTERVAL_HOURS, funding_interval_seconds // 3600
+            )
 
             open_interest = _open_interest(item.get("open_interest"))
             quotes = item.get("quotes", {})
@@ -88,7 +98,10 @@ class VariationalAdapter(ExchangeAdapter):
                 FundingSnapshot(
                     exchange=self.name,
                     symbol=symbol,
-                    funding_rate=funding_rate,
+                    funding_rate=funding_rate_raw / self.annual_hours,
+                    funding_rate_raw=funding_rate_raw,
+                    funding_interval_hours=funding_interval_hours,
+                    funding_interval_seconds=funding_interval_seconds,
                     funding_time=_datetime_or_none(updated_at),
                     mark_price=_decimal_or_none(item.get("mark_price")),
                     open_interest=open_interest,
@@ -162,6 +175,18 @@ def _open_interest(value: Any) -> Decimal | None:
     short_value = _decimal_or_none(value.get("short_open_interest")) or Decimal("0")
     total = long_value + short_value
     return total if total != 0 else None
+
+
+def _funding_interval_seconds(value: Any) -> int:
+    if value is None:
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    if seconds <= 0:
+        return HOURLY_FUNDING_INTERVAL_SECONDS
+    return seconds
 
 
 def _is_tradfi_symbol(symbol: str, name: str | None = None) -> bool:

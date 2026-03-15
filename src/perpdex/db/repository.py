@@ -81,11 +81,16 @@ class Repository:
                     "exchange_code": snap.exchange,
                     "symbol": snap.symbol,
                     "funding_rate": snap.funding_rate,
+                    "funding_rate_raw": snap.funding_rate_raw,
+                    "funding_interval_hours": snap.funding_interval_hours,
+                    "funding_interval_seconds": snap.funding_interval_seconds,
                     "funding_time": snap.funding_time,
                     "mark_price": snap.mark_price,
                     "index_price": snap.index_price,
                     "open_interest": snap.open_interest,
-                    "raw_payload": json.dumps(snap.raw_payload) if snap.raw_payload is not None else None,
+                    "raw_payload": json.dumps(snap.raw_payload)
+                    if snap.raw_payload is not None
+                    else None,
                 }
             )
 
@@ -97,6 +102,9 @@ class Repository:
                   exchange_code,
                   symbol,
                   funding_rate,
+                  funding_rate_raw,
+                  funding_interval_hours,
+                  funding_interval_seconds,
                   funding_time,
                   mark_price,
                   index_price,
@@ -108,6 +116,9 @@ class Repository:
                   :exchange_code,
                   :symbol,
                   :funding_rate,
+                  :funding_rate_raw,
+                  :funding_interval_hours,
+                  :funding_interval_seconds,
                   :funding_time,
                   :mark_price,
                   :index_price,
@@ -205,14 +216,13 @@ class Repository:
     async def funding_latest(
         self, exchange: str | None = None, symbol: str | None = None
     ) -> list[dict]:
-        query = (
-            """
+        query = """
             SELECT DISTINCT ON (exchange_code, symbol)
-                ts, exchange_code, symbol, funding_rate,
+                ts, exchange_code, symbol, funding_rate, funding_rate_raw, funding_interval_hours,
+                funding_interval_seconds,
                 funding_time, mark_price, index_price, open_interest
             FROM funding_snapshots
             """
-        )
 
         clauses = []
         params: dict = {}
@@ -235,14 +245,13 @@ class Repository:
         exchange: str | None = None,
         limit: int = 500,
     ) -> list[dict]:
-        query = (
-            """
+        query = """
             SELECT ts, exchange_code, symbol, funding_rate,
+                   funding_rate_raw, funding_interval_hours, funding_interval_seconds,
                    funding_time, mark_price, index_price, open_interest
             FROM funding_snapshots
             WHERE symbol = :symbol
             """
-        )
         params: dict = {"symbol": symbol, "limit": limit}
         if exchange:
             query += " AND exchange_code = :exchange"

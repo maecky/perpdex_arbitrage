@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { getMagnitudeClass, normalizeRows } from '../funding'
+import { convertFundingRate, formatRate, getMagnitudeClass, normalizeRows } from '../funding'
 
 describe('normalizeRows', () => {
   const exchanges = [
@@ -76,5 +76,50 @@ describe('getMagnitudeClass', () => {
 
   it('returns neutral classes for null values', () => {
     expect(getMagnitudeClass(null)).toBe('bg-slate-100 text-slate-400')
+  })
+})
+
+describe('timeframe conversions', () => {
+  it('scales hourly funding to larger windows', () => {
+    expect(convertFundingRate(0.001, '4h')).toBeCloseTo(0.004)
+    expect(convertFundingRate(0.001, '1d')).toBeCloseTo(0.024)
+  })
+
+  it('annualizes hourly funding for apy view', () => {
+    expect(convertFundingRate(0.001, 'APY')).toBeGreaterThan(0.001)
+    expect(formatRate(0.001, '8h')).toBe('0.8000%')
+  })
+
+  it('annualizes from source cadence when raw interval data exists', () => {
+    const snapshot = {
+      funding_rate: 0.0001,
+      funding_rate_raw: 0.0008,
+      funding_interval_hours: 8,
+    }
+
+    expect(convertFundingRate(snapshot, 'APY')).toBeCloseTo(0.0008 * 1095)
+  })
+
+  it('formats very large apy values without compounding explosions', () => {
+    const snapshot = {
+      funding_rate: 0.0090895,
+      funding_rate_raw: 0.072716,
+      funding_interval_hours: 8,
+    }
+
+    expect(formatRate(snapshot, 'APY')).toBe('7962.4020%')
+  })
+
+  it('treats variational raw funding as already annualized', () => {
+    const snapshot = {
+      exchange_code: 'variational',
+      funding_rate: 0.080343 / 8760,
+      funding_rate_raw: 0.080343,
+      funding_interval_seconds: 28800,
+      funding_interval_hours: 8,
+    }
+
+    expect(formatRate(snapshot, 'APY')).toBe('8.0343%')
+    expect(formatRate(snapshot, '8h')).toBe('0.0073%')
   })
 })

@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from perpdex.adapters.base import ExchangeAdapter
+from perpdex.domain.funding import normalize_funding_rate
 from perpdex.domain.models import FundingSnapshot, Instrument
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ class NadoAdapter(ExchangeAdapter):
     archive_url = "https://archive.prod.nado.xyz/v1"
     request_headers = {"Accept-Encoding": "gzip, br, deflate"}
     funding_scale = Decimal("1e18")
+    funding_interval_hours = 24
+    funding_interval_seconds = 24 * 3600
 
     async def fetch_instruments(self) -> list[Instrument]:
         payload = await self._get_pairs()
@@ -83,7 +86,9 @@ class NadoAdapter(ExchangeAdapter):
         if not selected_pairs:
             return []
 
-        payload = {"funding_rates": {"product_ids": [product_id for _, product_id in selected_pairs]}}
+        payload = {
+            "funding_rates": {"product_ids": [product_id for _, product_id in selected_pairs]}
+        }
         async with httpx.AsyncClient(
             timeout=self.timeout_seconds,
             headers=self.request_headers,
@@ -114,15 +119,20 @@ class NadoAdapter(ExchangeAdapter):
             if not latest:
                 continue
 
-            funding_rate = _funding_rate_from_x18(latest.get("funding_rate_x18"))
-            if funding_rate is None:
+            funding_rate_raw = _funding_rate_from_x18(latest.get("funding_rate_x18"))
+            if funding_rate_raw is None:
                 continue
 
             snapshots.append(
                 FundingSnapshot(
                     exchange=self.name,
                     symbol=symbol,
-                    funding_rate=funding_rate,
+                    funding_rate=normalize_funding_rate(
+                        funding_rate_raw, self.funding_interval_seconds
+                    ),
+                    funding_rate_raw=funding_rate_raw,
+                    funding_interval_hours=self.funding_interval_hours,
+                    funding_interval_seconds=self.funding_interval_seconds,
                     funding_time=_datetime_or_none(latest.get("update_time")),
                     raw_payload=latest,
                 )
